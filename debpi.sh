@@ -1,12 +1,17 @@
 #!/bin/bash
 
 # ==============================================================================
-# SCRIPT DI POST-INSTALLAZIONE PER DEBIAN 13 (TRIXIE) - SOLO CLI
-# Setup di utility da terminale, Python, Lua, LaTeX, librerie SDL e Git.
+# SCRIPT DI POST-INSTALLAZIONE PER DEBIAN 13 (TRIXIE)
+# Setup di utility, Python, Lua, LaTeX, SDL2/SDL3, raylib, Git e documentazione.
 #
 # Autore: Stefano Peris
 # Github: https://github.com/RetroFloppy77
 # email:  stefanoperis.github@gmail.com
+#
+# Modifiche rispetto all'originale:
+#  - aggiunti nano, raylib, gparted, synaptic e la documentazione (-doc, man)
+#  - pacchetti non disponibili in Debian 13 vengono saltati o sostituiti
+#    con l'equivalente (es. unrar -> unrar-free, p7zip-full -> 7zip)
 # ==============================================================================
 
 # Blocco di sicurezza: interrompe lo script in caso di errori imprevisti
@@ -49,6 +54,19 @@ install_optional() {
     done
 }
 
+# Installa il primo pacchetto disponibile tra le alternative indicate
+install_first() {
+    for pkg in "$@"; do
+        if apt-cache show "$pkg" >/dev/null 2>&1; then
+            echo "Installazione: $pkg..."
+            apt-get install -y "$pkg"
+            return 0
+        fi
+    done
+    echo "[!] Nessuna alternativa disponibile tra: $*"
+    return 0
+}
+
 echo "=========================================================="
 echo "Avvio post-installazione per l'utente: $REAL_USER"
 echo "Aggiornamento dei repository del sistema..."
@@ -56,33 +74,48 @@ apt-get update && apt-get upgrade -y
 echo "=========================================================="
 
 # ------------------------------------------------------------------------------
-# 1. MULTIMEDIA (CLI)
+# 1. UTILITY DI SISTEMA, MANUTENZIONE E ARCHIVI
 # ------------------------------------------------------------------------------
 
-echo "Installazione: ffmpeg..."
-# ffmpeg: Conversione e riproduzione da riga di comando di (quasi) ogni formato
-# audio/video. Su Debian i codec sono gia' inclusi, non serve un meta-pacchetto.
-apt-get install -y ffmpeg
+echo "Installazione: GParted..."
+# gparted: Editor grafico di partizioni per dischi, SSD e chiavette USB.
+apt-get install -y gparted
 
-# ------------------------------------------------------------------------------
-# 2. UTILITY DI SISTEMA, MANUTENZIONE E ARCHIVI
-# ------------------------------------------------------------------------------
+echo "Installazione: Synaptic..."
+# synaptic: Il gestore pacchetti grafico avanzato di Debian.
+apt-get install -y synaptic
 
 echo "Installazione: htop e btop..."
 # htop / btop: Monitor di sistema interattivi per il terminale.
 apt-get install -y htop btop
 
-echo "Installazione: Utility per archivi e compressione (7zip, unrar-free, zip, unzip)..."
-# 7zip, unrar-free, zip, unzip: Strumenti per la gestione di file compressi
-# (.zip, .rar, .7z) da riga di comando.
-apt-get install -y 7zip unrar-free zip unzip
+echo "Installazione: Utility per archivi e compressione..."
+# p7zip-full, unrar, zip, unzip: gestione di file compressi (.zip, .rar, .7z).
+# Su Debian 13 p7zip-full puo' essere sostituito da 7zip, mentre unrar e' nel
+# repository non-free: se non abilitato si ripiega su unrar-free (main).
+install_first p7zip-full 7zip
+install_first unrar unrar-free
+apt-get install -y zip unzip
+
+# ------------------------------------------------------------------------------
+# 2. EDITOR DI TESTO
+# ------------------------------------------------------------------------------
+
+echo "Installazione: nano..."
+# nano: Editor da terminale semplice e immediato.
+apt-get install -y nano
+
+echo "Installazione: Neovim..."
+# neovim: Editor da terminale moderno basato su Lua.
+apt-get install -y neovim
 
 # ------------------------------------------------------------------------------
 # 3. AMBIENTE LATEX COMPLETO (TEX LIVE)
 # ------------------------------------------------------------------------------
 
-echo "Installazione: TeX Live Full (LaTeX)..."
-# texlive-full: La distribuzione LaTeX completa (richiede diversi GB).
+echo "Installazione: TeX Live Full (LaTeX, documentazione inclusa)..."
+# texlive-full: La distribuzione LaTeX completa, con tutti i pacchetti di
+# documentazione (richiede diversi GB).
 apt-get install -y texlive-full
 
 # ------------------------------------------------------------------------------
@@ -94,7 +127,7 @@ echo "Installazione: Git e utility per il terminale..."
 apt-get install -y git tig
 
 # ------------------------------------------------------------------------------
-# 5. SVILUPPO (PYTHON, LUA, SDL, EDITOR)
+# 5. SVILUPPO (C/C++, SDL2, SDL3, RAYLIB, PYTHON, LUA)
 # ------------------------------------------------------------------------------
 
 echo "Installazione: Strumenti di compilazione di sistema (build-essential)..."
@@ -103,21 +136,23 @@ apt-get install -y build-essential
 
 echo "Installazione: Librerie di sviluppo SDL2 (SDL2, image, mixer, ttf, gfx, net)..."
 # libsdl2-dev e associate: Kit di sviluppo per videogiochi e applicazioni
-# multimediali in C/C++ (solo librerie e header, nessuna GUI).
+# multimediali ad alte prestazioni in C/C++.
 apt-get install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev libsdl2-gfx-dev libsdl2-net-dev
 
 echo "Installazione: Librerie di sviluppo SDL3..."
-# libsdl3-dev e associate: SDL3 e' disponibile in Debian 13. I pacchetti
-# mancanti vengono saltati con un avviso invece di bloccare lo script.
-install_optional libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev
+# libsdl3-dev e associate: i pacchetti non presenti vengono saltati con un
+# avviso invece di bloccare lo script.
+install_optional libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev libsdl3-mixer-dev libsdl3-net-dev
+
+echo "Installazione: raylib..."
+# raylib: Libreria C semplice per programmare videogiochi e grafica 2D/3D.
+# Il nome del pacchetto di sviluppo puo' variare: si prova in ordine.
+install_first libraylib-dev raylib-dev
+install_optional raylib-doc libraylib-doc
 
 echo "Installazione: Pacchetti di sistema essenziali per Python 3..."
 # python3-pip, venv, full, dev per la gestione completa di Python.
 apt-get install -y python3-pip python3-venv python3-full python3-dev
-
-echo "Installazione: Lua 5.4 e Luarocks..."
-# lua5.4 e luarocks: Linguaggio di scripting e gestore di pacchetti Lua.
-apt-get install -y lua5.4 luarocks
 
 echo "Installazione: pipx..."
 # pipx: Installazione ed esecuzione di app Python in ambienti isolati.
@@ -127,9 +162,29 @@ apt-get install -y pipx
 echo "Configurazione di pipx per l'utente $REAL_USER..."
 as_user pipx ensurepath
 
-echo "Installazione: Neovim..."
-# neovim: Editor da terminale moderno basato su Lua.
-apt-get install -y neovim
+echo "Installazione: Lua 5.4 e Luarocks..."
+# lua5.4 e luarocks: Linguaggio di scripting e gestore di pacchetti Lua.
+# liblua5.4-dev: header per compilare moduli e integrare Lua in C.
+apt-get install -y lua5.4 liblua5.4-dev luarocks
+
+# ------------------------------------------------------------------------------
+# 6. DOCUMENTAZIONE (MAN PAGE E PACCHETTI -DOC)
+# ------------------------------------------------------------------------------
+
+echo "Installazione: Man page e strumenti di consultazione..."
+# man-db, manpages, manpages-dev: pagine di manuale di sistema e delle API C.
+# manpages-posix(-dev): manuale POSIX (nel repository non-free, saltato se assente).
+apt-get install -y man-db manpages manpages-dev info
+install_optional manpages-posix manpages-posix-dev
+
+echo "Installazione: Documentazione degli strumenti di sviluppo..."
+# I pacchetti -doc disponibili vengono installati, gli altri saltati.
+# git-doc: guida Git | python3-doc: documentazione Python | lua5.4-doc: manuale Lua
+# libsdl2-doc / libsdl3-doc: riferimento API SDL
+# gcc-doc, make-doc, glibc-doc, libstdc++-14-doc: toolchain C/C++ e libreria C
+install_optional git-doc python3-doc lua5.4-doc \
+                 libsdl2-doc libsdl3-doc \
+                 gcc-doc make-doc glibc-doc libstdc++-14-doc
 
 # ------------------------------------------------------------------------------
 # PULIZIA FINALE E CONFIGURAZIONE FACOLTATIVA DI GIT
