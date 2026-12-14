@@ -5,7 +5,7 @@
 # Setup completo di utility, editor, Python, Lua, LaTeX, Grafica, Archivi e Git.
 #
 # Autore: Stefano Peris
-# Github: https://github.com/RetroFloppy77
+# Github: https://github.com/Kernal77
 # email:  stefanoperis.github@gmail.com
 # ==============================================================================
 
@@ -19,7 +19,7 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 # Rilevamento automatico dell'utente reale (non root) che ha avviato sudo
-REAL_USER="${SUDO_USER:-$(logname 2>/dev/null || awk '{print $1}' < <(whoami))}"
+REAL_USER="${SUDO_USER:-$(logname 2>/dev/null || whoami)}"
 if [ "$REAL_USER" = "root" ]; then
     REAL_USER=$(awk -F: '$3>=1000 && $3<65535 {print $1; exit}' /etc/passwd)
 fi
@@ -101,26 +101,31 @@ echo "Installazione: Git e utility per il terminale..."
 apt install git tig -y
 
 # ------------------------------------------------------------------------------
-# 6. SVILUPPO (PYTHON, BASH, LUA, SDL2, EDITOR)
+# 6. SVILUPPO (C/C++, PYTHON, BASH, LUA, SDL2/SDL3, EDITOR)
 # ------------------------------------------------------------------------------
 
-echo "Installazione: Strumenti di compilazione di sistema (build-essential)..."
+echo "Installazione: Strumenti di compilazione e debugging C/C++..."
 # build-essential: Compilatori base (gcc, g++, make).
-apt install build-essential -y
+# gdb, cmake, ninja-build, pkg-config, clang, clang-format, valgrind:
+# debugging, build system, toolchain LLVM e analisi memoria/prestazioni.
+apt install build-essential gdb cmake ninja-build pkg-config clang clang-format valgrind -y
 
 echo "Installazione: Librerie di sviluppo SDL2 complete (SDL2, image, mixer, ttf, gfx, net)..."
 # libsdl2-dev e associate: Kit di sviluppo completo per la creazione di videogiochi
 # e applicazioni multimediali ad alte prestazioni in C/C++.
 apt install libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev libsdl2-gfx-dev libsdl2-net-dev -y
 
-echo "Installazione: Librerie di sviluppo SDL3"
-# libsdl2-dev e associate: Kit di sviluppo completo per la creazione di videogiochi
-# e applicazioni multimediali ad alte prestazioni in C/C++.
-apt install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev -y
+echo "Installazione: Librerie di sviluppo SDL3 (se disponibili nei repository)..."
+# libsdl3-dev e associate: Librerie multimediali SDL3 (verifica disponibilità sulla tua base Ubuntu/Mint).
+if apt-cache show libsdl3-dev >/dev/null 2>&1; then
+    apt install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev -y
+else
+    echo "[!] Avviso: pacchetti SDL3 non trovati nei repository APT attivi; salto l'installazione automatica."
+fi
 
 echo "Installazione: Pacchetti di sistema essenziali per Python 3..."
-# python3-pip, venv, full, dev per la gestione completa di Python.
-apt install python3-pip python3-venv python3-full python3-dev -y
+# python3-pip, venv, full, dev, pytest, tk per sviluppo, test e GUI in Python.
+apt install python3-pip python3-venv python3-full python3-dev python3-pytest python3-tk -y
 
 echo "Installazione: Lua 5.4 e Luarocks..."
 # lua5.4 e luarocks: Linguaggio di scripting e gestore di pacchetti Lua.
@@ -130,13 +135,17 @@ echo "Installazione: pipx..."
 # pipx: Installazione ed esecuzione di app Python in ambienti isolati.
 apt install pipx -y
 
-# Esegue ensurepath come utente reale (non root)
-echo "Configurazione di pipx per l'utente $REAL_USER..."
+# Esegue ensurepath e installa tool CLI Python utili come utente reale
+echo "Configurazione di pipx e tool Python per l'utente $REAL_USER..."
 sudo -u "$REAL_USER" pipx ensurepath
+sudo -u "$REAL_USER" pipx install ruff || true
+sudo -u "$REAL_USER" pipx install mypy || true
 
-echo "Installazione: Neovim..."
-# neovim: Editor da terminale moderno basato su Lua.
-apt install neovim -y
+echo "Installazione: Editor da terminale (Neovim, Vim, Micro)..."
+# neovim: Editor moderno estensibile in Lua.
+# vim: Editor classico da terminale.
+# micro: Editor da terminale leggero con scorciatoie intuitive.
+apt install neovim vim micro -y
 
 echo "Installazione: TeXstudio..."
 # texstudio: IDE specifico per LaTeX con autocompletamento e anteprima PDF.
