@@ -7,7 +7,7 @@
 | Parametro | Dettaglio |
 | :--- | :--- |
 | **👤 Autore** | Stefano Peris |
-| **🐙 GitHub** | [RetroFloppy77](https://github.com/RetroFloppy77) |
+| **🐙 GitHub** | [Kernal77](https://github.com/Kernal77) |
 | **✉️ Email** | `stefanoperis.github@gmail.com` |
 | **🐧 OS Supportato** | Linux Mint, Ubuntu e derivate Debian-based |
 | **📜 Licenza** | GPL-3.0 |
